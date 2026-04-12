@@ -1,8 +1,12 @@
 export type AttendanceStatus = "present" | "late" | "absent";
 
+/** Inclusive options for roster and reporting. */
+export type StudentGender = "female" | "male" | "non_binary" | "prefer_not" | "unspecified";
+
 export type Student = {
   id: string;
   name: string;
+  gender: StudentGender;
 };
 
 export type ScheduleRow = {
@@ -21,6 +25,8 @@ export type SeatingState = {
 };
 
 export type ClassroomState = {
+  /** e.g. "Grade 7", "10th", "Year 3" */
+  classGrade: string;
   students: Student[];
   attendance: Record<string, Record<string, AttendanceStatus>>;
   schedule: ScheduleRow[];
@@ -28,6 +34,14 @@ export type ClassroomState = {
 };
 
 export const STORAGE_KEY = "classroom-next-v1";
+
+export const STUDENT_GENDER_LABELS: Record<StudentGender, string> = {
+  female: "Female",
+  male: "Male",
+  non_binary: "Non-binary",
+  prefer_not: "Prefer not to say",
+  unspecified: "Not specified",
+};
 
 export const DAYS = [
   "Sunday",

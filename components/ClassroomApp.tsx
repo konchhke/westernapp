@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { AttendanceStatus, ClassroomState, ScheduleRow, Student } from "@/lib/classroom-types";
-import { DAYS } from "@/lib/classroom-types";
+import type { AttendanceStatus, ClassroomState, ScheduleRow, Student, StudentGender } from "@/lib/classroom-types";
+import { DAYS, STUDENT_GENDER_LABELS } from "@/lib/classroom-types";
 import { loadClassroomState, saveClassroomState } from "@/lib/classroom-storage";
 
 function uid() {
@@ -31,6 +31,7 @@ export default function ClassroomApp() {
   const [tab, setTab] = useState<"attendance" | "schedule" | "seating">("attendance");
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [newName, setNewName] = useState("");
+  const [newGender, setNewGender] = useState<StudentGender>("unspecified");
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -84,10 +85,17 @@ export default function ClassroomApp() {
     }
     setState((prev) => ({
       ...prev,
-      students: [...prev.students, { id: uid(), name }],
+      students: [...prev.students, { id: uid(), name, gender: newGender }],
     }));
     setNewName("");
     showToast("Student added");
+  };
+
+  const updateStudentGender = (studentId: string, gender: StudentGender) => {
+    setState((prev) => ({
+      ...prev,
+      students: prev.students.map((s) => (s.id === studentId ? { ...s, gender } : s)),
+    }));
   };
 
   const removeStudent = (student: Student) => {
@@ -185,6 +193,11 @@ export default function ClassroomApp() {
   const takenElsewhere = (studentId: string, exceptKey: string) =>
     Object.entries(state.seating.assignments).some(([k, v]) => v === studentId && k !== exceptKey);
 
+  const seatOptionLabel = (s: Student) =>
+    s.gender === "unspecified"
+      ? s.name
+      : `${s.name} (${STUDENT_GENDER_LABELS[s.gender]})`;
+
   const tabBtn = (id: typeof tab, label: string) => (
     <button
       type="button"
@@ -208,7 +221,15 @@ export default function ClassroomApp() {
             <h1 className="text-lg font-bold tracking-tight text-white sm:text-xl">
               Classroom Companion
             </h1>
-            <p className="text-xs text-slate-400">Next.js PWA — data stays in this browser</p>
+            <p className="text-xs text-slate-400">
+              {state.classGrade.trim() ? (
+                <>
+                  <span className="font-medium text-slate-300">{state.classGrade.trim()}</span>
+                  <span className="text-slate-500"> · </span>
+                </>
+              ) : null}
+              Next.js PWA — data stays in this browser
+            </p>
           </div>
           <nav className="flex flex-wrap gap-2" aria-label="Sections">
             {tabBtn("attendance", "Attendance")}
@@ -268,7 +289,24 @@ export default function ClassroomApp() {
                         key={s.id}
                         className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-3"
                       >
-                        <span className="min-w-[8rem] flex-1 font-medium text-white">{s.name}</span>
+                        <div className="min-w-[8rem] flex-1">
+                          <span className="font-medium text-white">{s.name}</span>
+                          <label className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                            <span className="shrink-0">Gender</span>
+                            <select
+                              value={s.gender}
+                              onChange={(e) => updateStudentGender(s.id, e.target.value as StudentGender)}
+                              className="max-w-[11rem] rounded border border-slate-600 bg-slate-900 px-1.5 py-0.5 text-slate-200"
+                              aria-label={`Gender for ${s.name}`}
+                            >
+                              {(Object.keys(STUDENT_GENDER_LABELS) as StudentGender[]).map((g) => (
+                                <option key={g} value={g}>
+                                  {STUDENT_GENDER_LABELS[g]}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
                         <div className="flex flex-wrap gap-1" role="group" aria-label={`Attendance for ${s.name}`}>
                           {chip("present", "Present", "border-emerald-700 bg-emerald-900/40 text-emerald-200")}
                           {chip("late", "Late", "border-amber-700 bg-amber-900/40 text-amber-200")}
@@ -289,6 +327,22 @@ export default function ClassroomApp() {
             </section>
 
             <section className="rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl">
+              <h2 className="text-base font-semibold text-white">Class details</h2>
+              <label className="mt-4 flex max-w-md flex-col gap-1 text-xs text-slate-400">
+                Class grade
+                <input
+                  type="text"
+                  value={state.classGrade}
+                  onChange={(e) =>
+                    setState((prev) => ({ ...prev, classGrade: e.target.value }))
+                  }
+                  placeholder='e.g. "Grade 10" or "Year 7"'
+                  className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+              </label>
+            </section>
+
+            <section className="rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl">
               <h2 className="text-base font-semibold text-white">Roster</h2>
               <div className="mt-4 flex flex-wrap items-end gap-3">
                 <label className="min-w-[12rem] flex-1 flex flex-col gap-1 text-xs text-slate-400">
@@ -301,6 +355,20 @@ export default function ClassroomApp() {
                     autoComplete="name"
                     className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
                   />
+                </label>
+                <label className="flex min-w-[10rem] flex-col gap-1 text-xs text-slate-400">
+                  Gender
+                  <select
+                    value={newGender}
+                    onChange={(e) => setNewGender(e.target.value as StudentGender)}
+                    className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
+                  >
+                    {(Object.keys(STUDENT_GENDER_LABELS) as StudentGender[]).map((g) => (
+                      <option key={g} value={g}>
+                        {STUDENT_GENDER_LABELS[g]}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <button
                   type="button"
@@ -494,7 +562,7 @@ export default function ClassroomApp() {
                         const disabled = takenElsewhere(s.id, key) && current !== s.id;
                         return (
                           <option key={s.id} value={s.id} disabled={disabled}>
-                            {s.name}
+                            {seatOptionLabel(s)}
                           </option>
                         );
                       })}

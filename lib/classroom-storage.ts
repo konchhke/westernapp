@@ -1,8 +1,36 @@
-import type { ClassroomState, ScheduleRow } from "./classroom-types";
+import type { ClassroomState, ScheduleRow, Student, StudentGender } from "./classroom-types";
 import { STORAGE_KEY } from "./classroom-types";
+
+function normalizeGender(value: unknown): StudentGender {
+  if (
+    value === "female" ||
+    value === "male" ||
+    value === "non_binary" ||
+    value === "prefer_not" ||
+    value === "unspecified"
+  ) {
+    return value;
+  }
+  return "unspecified";
+}
+
+function migrateStudents(raw: unknown): Student[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => {
+    if (!item || typeof item !== "object") {
+      return { id: crypto.randomUUID(), name: "Student", gender: "unspecified" satisfies StudentGender };
+    }
+    const o = item as Record<string, unknown>;
+    const id = typeof o.id === "string" && o.id.length > 0 ? o.id : crypto.randomUUID();
+    const name = typeof o.name === "string" && o.name.trim() ? o.name.trim() : "Student";
+    const gender = normalizeGender(o.gender);
+    return { id, name, gender };
+  });
+}
 
 function defaultState(): ClassroomState {
   return {
+    classGrade: "",
     students: [],
     attendance: {},
     schedule: [
@@ -48,7 +76,9 @@ export function loadClassroomState(): ClassroomState {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw) as Partial<ClassroomState>;
     const base = defaultState();
-    const students = Array.isArray(parsed.students) ? parsed.students : base.students;
+    const classGrade =
+      typeof parsed.classGrade === "string" ? parsed.classGrade : base.classGrade;
+    const students = migrateStudents(parsed.students);
     const attendance =
       parsed.attendance && typeof parsed.attendance === "object"
         ? (parsed.attendance as ClassroomState["attendance"])
@@ -68,7 +98,7 @@ export function loadClassroomState(): ClassroomState {
           }
         : base.seating;
     const seating = normalizeSeating(seatingRaw);
-    return { students, attendance, schedule, seating };
+    return { classGrade, students, attendance, schedule, seating };
   } catch {
     return defaultState();
   }
