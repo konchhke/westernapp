@@ -28,7 +28,8 @@ function migrateStudents(raw: unknown): Student[] {
   });
 }
 
-function defaultState(): ClassroomState {
+/** Empty template (no localStorage). Used before the client loads saved data. */
+export function createInitialClassroomState(): ClassroomState {
   return {
     classGrade: "",
     classSectionLetter: "",
@@ -46,6 +47,10 @@ function defaultState(): ClassroomState {
     ],
     seating: { rows: 4, cols: 6, assignments: {} },
   };
+}
+
+function defaultState(): ClassroomState {
+  return createInitialClassroomState();
 }
 
 function clampGrid(n: number, fallback: number) {

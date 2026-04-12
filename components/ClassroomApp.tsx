@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AttendanceStatus, ClassroomState, ScheduleRow, Student, StudentGender } from "@/lib/classroom-types";
 import { DAYS, STUDENT_GENDER_LABELS } from "@/lib/classroom-types";
 import { formatClassLabel } from "@/lib/classroom-display";
-import { loadClassroomState, saveClassroomState } from "@/lib/classroom-storage";
+import { createInitialClassroomState, loadClassroomState, saveClassroomState } from "@/lib/classroom-storage";
 
 function uid() {
   return crypto.randomUUID();
@@ -27,8 +27,8 @@ function ToastBanner({ message }: { message: string | null }) {
 }
 
 export default function ClassroomApp() {
-  const [mounted, setMounted] = useState(false);
-  const [state, setState] = useState<ClassroomState>(() => loadClassroomState());
+  /** null until client has read localStorage — avoids SSR/client mismatch on controlled fields */
+  const [state, setState] = useState<ClassroomState | null>(null);
   const [tab, setTab] = useState<"attendance" | "schedule" | "seating">("attendance");
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [newName, setNewName] = useState("");
@@ -41,27 +41,28 @@ export default function ClassroomApp() {
   }, []);
 
   useEffect(() => {
-    setMounted(true);
     setState(loadClassroomState());
   }, []);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (state === null) return;
     saveClassroomState(state);
-  }, [state, mounted]);
+  }, [state]);
 
   const attendanceMap = useMemo(() => {
+    if (state === null) return {} as Record<string, AttendanceStatus>;
     if (!state.attendance[attendanceDate]) return {} as Record<string, AttendanceStatus>;
     return state.attendance[attendanceDate];
-  }, [state.attendance, attendanceDate]);
+  }, [state, attendanceDate]);
 
-  const classDisplayLabel = useMemo(
-    () => formatClassLabel(state.classGrade, state.classSectionLetter),
-    [state.classGrade, state.classSectionLetter]
-  );
+  const classDisplayLabel = useMemo(() => {
+    if (state === null) return "";
+    return formatClassLabel(state.classGrade, state.classSectionLetter);
+  }, [state]);
 
   const setAttendanceStatus = (studentId: string, status: AttendanceStatus) => {
     setState((prev) => {
+      if (prev === null) return prev;
       const next = { ...prev, attendance: { ...prev.attendance } };
       if (!next.attendance[attendanceDate]) next.attendance[attendanceDate] = {};
       next.attendance[attendanceDate] = { ...next.attendance[attendanceDate], [studentId]: status };
@@ -71,6 +72,7 @@ export default function ClassroomApp() {
 
   const markAllPresent = () => {
     setState((prev) => {
+      if (prev === null) return prev;
       const map = { ...(prev.attendance[attendanceDate] ?? {}) };
       prev.students.forEach((s) => {
         map[s.id] = "present";
@@ -89,24 +91,32 @@ export default function ClassroomApp() {
       showToast("Enter a name first");
       return;
     }
-    setState((prev) => ({
-      ...prev,
-      students: [...prev.students, { id: uid(), name, gender: newGender }],
-    }));
+    setState((prev) => {
+      const base = prev ?? createInitialClassroomState();
+      return {
+        ...base,
+        students: [...base.students, { id: uid(), name, gender: newGender }],
+      };
+    });
     setNewName("");
     showToast("Student added");
   };
 
   const updateStudentGender = (studentId: string, gender: StudentGender) => {
-    setState((prev) => ({
-      ...prev,
-      students: prev.students.map((s) => (s.id === studentId ? { ...s, gender } : s)),
-    }));
+    setState((prev) => {
+      if (prev === null) return prev;
+      return {
+        ...prev,
+        students: prev.students.map((s) => (s.id === studentId ? { ...s, gender } : s)),
+      };
+    });
+    showToast(`Gender: ${STUDENT_GENDER_LABELS[gender]}`);
   };
 
   const removeStudent = (student: Student) => {
     if (!window.confirm(`Remove ${student.name} from the roster?`)) return;
     setState((prev) => {
+      if (prev === null) return prev;
       const attendance = { ...prev.attendance };
       Object.keys(attendance).forEach((d) => {
         const dayMap = { ...attendance[d] };
@@ -128,15 +138,20 @@ export default function ClassroomApp() {
   };
 
   const updateScheduleRow = (id: string, patch: Partial<ScheduleRow>) => {
-    setState((prev) => ({
-      ...prev,
-      schedule: prev.schedule.map((r) => (r.id === id ? { ...r, ...patch } : r)),
-    }));
+    setState((prev) => {
+      if (prev === null) return prev;
+      return {
+        ...prev,
+        schedule: prev.schedule.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+      };
+    });
   };
 
   const addScheduleRow = () => {
-    setState((prev) => ({
-      ...prev,
+    setState((prev) => {
+      if (prev === null) return prev;
+      return {
+        ...prev,
       schedule: [
         ...prev.schedule,
         {
@@ -148,18 +163,23 @@ export default function ClassroomApp() {
           room: "",
         },
       ],
-    }));
+      };
+    });
   };
 
   const deleteScheduleRow = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      schedule: prev.schedule.filter((r) => r.id !== id),
-    }));
+    setState((prev) => {
+      if (prev === null) return prev;
+      return {
+        ...prev,
+        schedule: prev.schedule.filter((r) => r.id !== id),
+      };
+    });
   };
 
   const applySeatGrid = () => {
     setState((prev) => {
+      if (prev === null) return prev;
       const rows = Math.min(16, Math.max(1, prev.seating.rows));
       const cols = Math.min(16, Math.max(1, prev.seating.cols));
       const nextAssign: Record<string, string | null> = {};
@@ -177,6 +197,7 @@ export default function ClassroomApp() {
   const clearSeatAssignments = () => {
     if (!window.confirm("Clear all seat assignments?")) return;
     setState((prev) => {
+      if (prev === null) return prev;
       const assignments = { ...prev.seating.assignments };
       Object.keys(assignments).forEach((k) => {
         assignments[k] = null;
@@ -187,22 +208,39 @@ export default function ClassroomApp() {
   };
 
   const setSeatAssignment = (key: string, studentId: string | null) => {
-    setState((prev) => ({
-      ...prev,
-      seating: {
-        ...prev.seating,
-        assignments: { ...prev.seating.assignments, [key]: studentId },
-      },
-    }));
+    setState((prev) => {
+      if (prev === null) return prev;
+      return {
+        ...prev,
+        seating: {
+          ...prev.seating,
+          assignments: { ...prev.seating.assignments, [key]: studentId },
+        },
+      };
+    });
   };
 
-  const takenElsewhere = (studentId: string, exceptKey: string) =>
-    Object.entries(state.seating.assignments).some(([k, v]) => v === studentId && k !== exceptKey);
+  const takenElsewhere = (studentId: string, exceptKey: string) => {
+    if (state === null) return false;
+    return Object.entries(state.seating.assignments).some(([k, v]) => v === studentId && k !== exceptKey);
+  };
 
   const seatOptionLabel = (s: Student) =>
     s.gender === "unspecified"
       ? s.name
       : `${s.name} (${STUDENT_GENDER_LABELS[s.gender]})`;
+
+  if (state === null) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-slate-950 px-4 text-slate-400">
+        <div
+          className="h-8 w-8 animate-spin rounded-full border-2 border-slate-600 border-t-blue-500"
+          aria-hidden
+        />
+        <p className="text-sm">Loading your class…</p>
+      </div>
+    );
+  }
 
   const tabBtn = (id: typeof tab, label: string) => (
     <button
@@ -293,16 +331,21 @@ export default function ClassroomApp() {
                     return (
                       <li
                         key={s.id}
-                        className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-3"
+                        className="flex flex-col gap-3 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center"
                       >
-                        <div className="min-w-[8rem] flex-1">
-                          <span className="font-medium text-white">{s.name}</span>
-                          <label className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                            <span className="shrink-0">Gender</span>
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-white">{s.name}</span>
+                            <span className="rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-xs text-slate-200">
+                              {STUDENT_GENDER_LABELS[s.gender]}
+                            </span>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs font-medium text-slate-300">Gender</span>
                             <select
                               value={s.gender}
                               onChange={(e) => updateStudentGender(s.id, e.target.value as StudentGender)}
-                              className="max-w-[11rem] rounded border border-slate-600 bg-slate-900 px-1.5 py-0.5 text-slate-200"
+                              className="w-full max-w-xs rounded-lg border border-slate-500 bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-sm sm:w-56"
                               aria-label={`Gender for ${s.name}`}
                             >
                               {(Object.keys(STUDENT_GENDER_LABELS) as StudentGender[]).map((g) => (
@@ -311,7 +354,7 @@ export default function ClassroomApp() {
                                 </option>
                               ))}
                             </select>
-                          </label>
+                          </div>
                         </div>
                         <div className="flex flex-wrap gap-1" role="group" aria-label={`Attendance for ${s.name}`}>
                           {chip("present", "Present", "border-emerald-700 bg-emerald-900/40 text-emerald-200")}
@@ -346,7 +389,10 @@ export default function ClassroomApp() {
                     type="text"
                     value={state.classGrade}
                     onChange={(e) =>
-                      setState((prev) => ({ ...prev, classGrade: e.target.value }))
+                      setState((prev) => {
+                        if (prev === null) return prev;
+                        return { ...prev, classGrade: e.target.value };
+                      })
                     }
                     placeholder='e.g. "Class 5"'
                     className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
@@ -364,7 +410,10 @@ export default function ClassroomApp() {
                         .toUpperCase()
                         .replace(/[^A-Z]/g, "")
                         .slice(0, 1);
-                      setState((prev) => ({ ...prev, classSectionLetter: letter }));
+                      setState((prev) => {
+                        if (prev === null) return prev;
+                        return { ...prev, classSectionLetter: letter };
+                      });
                     }}
                     placeholder="D"
                     aria-label="Section letter appended to class grade"
@@ -526,10 +575,13 @@ export default function ClassroomApp() {
                   max={16}
                   value={state.seating.rows}
                   onChange={(e) =>
-                    setState((prev) => ({
-                      ...prev,
-                      seating: { ...prev.seating, rows: Number(e.target.value) || 1 },
-                    }))
+                    setState((prev) => {
+                      if (prev === null) return prev;
+                      return {
+                        ...prev,
+                        seating: { ...prev.seating, rows: Number(e.target.value) || 1 },
+                      };
+                    })
                   }
                   className="w-24 rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
                 />
@@ -542,10 +594,13 @@ export default function ClassroomApp() {
                   max={16}
                   value={state.seating.cols}
                   onChange={(e) =>
-                    setState((prev) => ({
-                      ...prev,
-                      seating: { ...prev.seating, cols: Number(e.target.value) || 1 },
-                    }))
+                    setState((prev) => {
+                      if (prev === null) return prev;
+                      return {
+                        ...prev,
+                        seating: { ...prev.seating, cols: Number(e.target.value) || 1 },
+                      };
+                    })
                   }
                   className="w-24 rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
                 />
