@@ -25,8 +25,10 @@ export type SeatingState = {
 };
 
 export type ClassroomState = {
-  /** e.g. "Grade 7", "10th", "Year 3" */
+  /** Base label without section letter, e.g. "Class 5" */
   classGrade: string;
+  /** Section letter appended to class grade for display, e.g. "D" → "Class 5D" */
+  classSectionLetter: string;
   students: Student[];
   attendance: Record<string, Record<string, AttendanceStatus>>;
   schedule: ScheduleRow[];

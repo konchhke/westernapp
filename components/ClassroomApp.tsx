@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AttendanceStatus, ClassroomState, ScheduleRow, Student, StudentGender } from "@/lib/classroom-types";
 import { DAYS, STUDENT_GENDER_LABELS } from "@/lib/classroom-types";
+import { formatClassLabel } from "@/lib/classroom-display";
 import { loadClassroomState, saveClassroomState } from "@/lib/classroom-storage";
 
 function uid() {
@@ -53,6 +54,11 @@ export default function ClassroomApp() {
     if (!state.attendance[attendanceDate]) return {} as Record<string, AttendanceStatus>;
     return state.attendance[attendanceDate];
   }, [state.attendance, attendanceDate]);
+
+  const classDisplayLabel = useMemo(
+    () => formatClassLabel(state.classGrade, state.classSectionLetter),
+    [state.classGrade, state.classSectionLetter]
+  );
 
   const setAttendanceStatus = (studentId: string, status: AttendanceStatus) => {
     setState((prev) => {
@@ -222,9 +228,9 @@ export default function ClassroomApp() {
               Classroom Companion
             </h1>
             <p className="text-xs text-slate-400">
-              {state.classGrade.trim() ? (
+              {classDisplayLabel ? (
                 <>
-                  <span className="font-medium text-slate-300">{state.classGrade.trim()}</span>
+                  <span className="font-medium text-slate-300">{classDisplayLabel}</span>
                   <span className="text-slate-500"> · </span>
                 </>
               ) : null}
@@ -328,18 +334,49 @@ export default function ClassroomApp() {
 
             <section className="rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl">
               <h2 className="text-base font-semibold text-white">Class details</h2>
-              <label className="mt-4 flex max-w-md flex-col gap-1 text-xs text-slate-400">
-                Class grade
-                <input
-                  type="text"
-                  value={state.classGrade}
-                  onChange={(e) =>
-                    setState((prev) => ({ ...prev, classGrade: e.target.value }))
-                  }
-                  placeholder='e.g. "Grade 10" or "Year 7"'
-                  className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
-                />
-              </label>
+              <p className="mt-2 text-sm text-slate-400">
+                Enter the grade and a section letter. They appear together in the header (e.g.{" "}
+                <span className="text-slate-300">Class 5</span> + <span className="text-slate-300">D</span> →{" "}
+                <span className="font-medium text-slate-200">Class 5D</span>).
+              </p>
+              <div className="mt-4 flex flex-wrap items-end gap-4">
+                <label className="flex min-w-[10rem] max-w-xs flex-1 flex-col gap-1 text-xs text-slate-400">
+                  Class grade
+                  <input
+                    type="text"
+                    value={state.classGrade}
+                    onChange={(e) =>
+                      setState((prev) => ({ ...prev, classGrade: e.target.value }))
+                    }
+                    placeholder='e.g. "Class 5"'
+                    className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
+                  />
+                </label>
+                <label className="flex w-20 flex-col gap-1 text-xs text-slate-400">
+                  Section letter
+                  <input
+                    type="text"
+                    inputMode="text"
+                    maxLength={1}
+                    value={state.classSectionLetter}
+                    onChange={(e) => {
+                      const letter = e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z]/g, "")
+                        .slice(0, 1);
+                      setState((prev) => ({ ...prev, classSectionLetter: letter }));
+                    }}
+                    placeholder="D"
+                    aria-label="Section letter appended to class grade"
+                    className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-center text-sm uppercase text-white"
+                  />
+                </label>
+              </div>
+              {classDisplayLabel ? (
+                <p className="mt-3 text-xs text-slate-500">
+                  Shown as: <span className="font-medium text-slate-300">{classDisplayLabel}</span>
+                </p>
+              ) : null}
             </section>
 
             <section className="rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl">

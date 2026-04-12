@@ -31,6 +31,7 @@ function migrateStudents(raw: unknown): Student[] {
 function defaultState(): ClassroomState {
   return {
     classGrade: "",
+    classSectionLetter: "",
     students: [],
     attendance: {},
     schedule: [
@@ -78,6 +79,10 @@ export function loadClassroomState(): ClassroomState {
     const base = defaultState();
     const classGrade =
       typeof parsed.classGrade === "string" ? parsed.classGrade : base.classGrade;
+    const classSectionLetter =
+      typeof parsed.classSectionLetter === "string"
+        ? parsed.classSectionLetter
+        : base.classSectionLetter;
     const students = migrateStudents(parsed.students);
     const attendance =
       parsed.attendance && typeof parsed.attendance === "object"
@@ -98,7 +103,7 @@ export function loadClassroomState(): ClassroomState {
           }
         : base.seating;
     const seating = normalizeSeating(seatingRaw);
-    return { classGrade, students, attendance, schedule, seating };
+    return { classGrade, classSectionLetter, students, attendance, schedule, seating };
   } catch {
     return defaultState();
   }
