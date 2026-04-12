@@ -1,6 +1,14 @@
 import type { ClassroomState, ScheduleRow, Student, StudentGender } from "./classroom-types";
 import { STORAGE_KEY } from "./classroom-types";
 
+const LEGACY_STORAGE_KEY = STORAGE_KEY;
+
+/** Per signed-in user so data does not leak between accounts on the same browser. */
+export function storageKeyForUser(userId: string | null | undefined): string {
+  if (!userId) return LEGACY_STORAGE_KEY;
+  return `${STORAGE_KEY}:${userId}`;
+}
+
 function normalizeGender(value: unknown): StudentGender {
   if (
     value === "female" ||
@@ -82,10 +90,18 @@ function normalizeSeating(seating: ClassroomState["seating"]): ClassroomState["s
   return { rows, cols, assignments };
 }
 
-export function loadClassroomState(): ClassroomState {
+export function loadClassroomState(userId?: string | null): ClassroomState {
   if (typeof window === "undefined") return defaultState();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const key = storageKeyForUser(userId);
+    let raw = window.localStorage.getItem(key);
+    if (!raw && userId) {
+      const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) {
+        raw = legacy;
+        window.localStorage.setItem(key, legacy);
+      }
+    }
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw) as Partial<ClassroomState>;
     const base = defaultState();
@@ -123,7 +139,7 @@ export function loadClassroomState(): ClassroomState {
   }
 }
 
-export function saveClassroomState(state: ClassroomState) {
+export function saveClassroomState(state: ClassroomState, userId?: string | null) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  window.localStorage.setItem(storageKeyForUser(userId), JSON.stringify(state));
 }

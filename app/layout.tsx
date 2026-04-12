@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
 import "./globals.css";
 import type { ReactNode } from "react";
+import SessionProvider from "@/components/SessionProvider";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -9,13 +10,13 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Classroom Companion",
-  description: "Attendance, schedule, and seating for your class — installable PWA.",
-  applicationName: "Classroom Companion",
+  title: "School Desk — Class management",
+  description: "School management SaaS: attendance, schedule, seating, and class roster.",
+  applicationName: "School Desk",
   appleWebApp: {
     capable: true,
-    title: "Classroom",
-    statusBarStyle: "black-translucent",
+    title: "School Desk",
+    statusBarStyle: "default",
   },
   formatDetection: {
     telephone: false,
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2563eb",
+  themeColor: "#e8eef7",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -36,8 +37,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" className={dmSans.variable}>
-      <body className={`${dmSans.className} min-h-dvh bg-slate-950 text-slate-100 antialiased`}>
-        {children}
+      <body className={`${dmSans.className} min-h-dvh bg-slate-100 text-slate-900 antialiased`}>
+        <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
   );

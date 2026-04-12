@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Classroom Companion",
-    short_name: "Classroom",
-    description: "Attendance, schedule, and seating for your class.",
+    name: "School Desk",
+    short_name: "School Desk",
+    description: "School management: attendance, schedule, seating, and class roster.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0f172a",
-    theme_color: "#2563eb",
+    background_color: "#f1f5f9",
+    theme_color: "#e8eef7",
     orientation: "any",
     icons: [
       {
