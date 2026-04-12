@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="description" content="Track class attendance, weekly schedule, and seating." />
+    <title>Classroom Companion</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="app-header__inner">
+        <h1 class="app-title">Classroom Companion <span>PWA</span></h1>
+        <nav class="nav" aria-label="Main">
+          <button type="button" data-nav="attendance" aria-current="page">Attendance</button>
+          <button type="button" data-nav="schedule">Schedule</button>
+          <button type="button" data-nav="seating">Seating</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section id="panel-attendance" class="panel is-active" aria-labelledby="attendance-heading">
+        <div class="card">
+          <h2 id="attendance-heading">Roll call</h2>
+          <div class="toolbar">
+            <label class="field">
+              Session date
+              <input type="date" id="attendance-date" />
+            </label>
+            <button type="button" class="btn btn--ghost" id="attendance-mark-all-present">
+              Mark all present
+            </button>
+          </div>
+          <p class="empty-hint" id="attendance-empty" hidden>
+            Add students below to start taking attendance. Everything saves on this device.
+          </p>
+          <ul class="student-list" id="attendance-list"></ul>
+        </div>
+        <div class="card">
+          <h2>Roster</h2>
+          <div class="toolbar">
+            <label class="field" style="flex: 1; min-width: 200px">
+              New student name
+              <input type="text" id="new-student-name" placeholder="e.g. Jordan Lee" autocomplete="name" />
+            </label>
+            <button type="button" class="btn" id="add-student">Add to roster</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-schedule" class="panel" aria-labelledby="schedule-heading" hidden>
+        <div class="card">
+          <h2 id="schedule-heading">Weekly schedule</h2>
+          <p class="empty-hint">
+            Build your timetable here. Times are stored locally and work offline after the first load.
+          </p>
+          <div class="toolbar" style="margin-top: 1rem">
+            <button type="button" class="btn" id="schedule-add-row">Add class block</button>
+          </div>
+          <div class="schedule-table-wrap">
+            <table class="schedule" id="schedule-table">
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>Start</th>
+                  <th>End</th>
+                  <th>Subject</th>
+                  <th>Room</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="schedule-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-seating" class="panel" aria-labelledby="seating-heading" hidden>
+        <div class="card">
+          <h2 id="seating-heading">Seating chart</h2>
+          <p class="empty-hint">
+            Set rows and columns to match your room, then assign seats from your roster. Unassigned seats stay
+            open.
+          </p>
+          <div class="toolbar" style="margin-top: 1rem">
+            <label class="field">
+              Rows
+              <input type="number" id="seat-rows" min="1" max="16" value="4" />
+            </label>
+            <label class="field">
+              Columns
+              <input type="number" id="seat-cols" min="1" max="16" value="6" />
+            </label>
+            <button type="button" class="btn" id="seat-apply-grid">Apply layout</button>
+            <button type="button" class="btn btn--ghost" id="seat-clear-assignments">Clear assignments</button>
+          </div>
+          <div class="legend">
+            <span>Front of room ↑</span>
+            <span>Select a student per seat; duplicates are prevented.</span>
+          </div>
+          <div class="seat-grid-wrap">
+            <div class="seat-grid" id="seat-grid" role="list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast-area" id="toasts" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
