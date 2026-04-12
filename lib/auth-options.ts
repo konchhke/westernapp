@@ -1,6 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import type { AppRole } from "@/lib/auth-roles";
+import { resolveAuthSecret } from "@/lib/auth-secret";
 
 type UserRow = { password: string; role: AppRole };
 
@@ -82,5 +83,5 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60,
   },
-  secret: process.env.NEXTAUTH_SECRET ?? "dev-only-change-me-in-production",
+  secret: resolveAuthSecret(),
 };

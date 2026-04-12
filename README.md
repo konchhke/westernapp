@@ -53,7 +53,7 @@ npm start
 ## Deploy on Vercel
 
 1. Import this repository in the [Vercel dashboard](https://vercel.com/new).
-2. Add environment variables: **`NEXTAUTH_SECRET`**, **`NEXTAUTH_URL`** (your production URL), and optionally **`AUTH_USERS_JSON`**.
+2. Add environment variables: **`NEXTAUTH_SECRET`** (if missing, NextAuth shows a “server configuration” error on Vercel), **`NEXTAUTH_URL`** (your production URL, e.g. `https://your-app.vercel.app`), and optionally **`AUTH_USERS_JSON`**. Until you set a real secret, the app may use a **known demo fallback** — generate your own with `openssl rand -base64 32` and set it in Vercel as soon as possible.
 3. Use **Node.js 20.x** or newer (see `engines` in `package.json`).
 
 `vercel.json` sets cache headers for `/sw.js` so updates propagate after deploys.
