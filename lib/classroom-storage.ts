@@ -18,13 +18,19 @@ function migrateStudents(raw: unknown): Student[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((item) => {
     if (!item || typeof item !== "object") {
-      return { id: crypto.randomUUID(), name: "Student", gender: "unspecified" satisfies StudentGender };
+      return {
+        id: crypto.randomUUID(),
+        name: "Student",
+        gender: "unspecified" satisfies StudentGender,
+        role: "",
+      };
     }
     const o = item as Record<string, unknown>;
     const id = typeof o.id === "string" && o.id.length > 0 ? o.id : crypto.randomUUID();
     const name = typeof o.name === "string" && o.name.trim() ? o.name.trim() : "Student";
     const gender = normalizeGender(o.gender);
-    return { id, name, gender };
+    const role = typeof o.role === "string" ? o.role : "";
+    return { id, name, gender, role };
   });
 }
 
@@ -33,6 +39,7 @@ export function createInitialClassroomState(): ClassroomState {
   return {
     classGrade: "",
     classSectionLetter: "",
+    homeRoomTeacher: "",
     students: [],
     attendance: {},
     schedule: [
@@ -88,6 +95,8 @@ export function loadClassroomState(): ClassroomState {
       typeof parsed.classSectionLetter === "string"
         ? parsed.classSectionLetter
         : base.classSectionLetter;
+    const homeRoomTeacher =
+      typeof parsed.homeRoomTeacher === "string" ? parsed.homeRoomTeacher : base.homeRoomTeacher;
     const students = migrateStudents(parsed.students);
     const attendance =
       parsed.attendance && typeof parsed.attendance === "object"
@@ -108,7 +117,7 @@ export function loadClassroomState(): ClassroomState {
           }
         : base.seating;
     const seating = normalizeSeating(seatingRaw);
-    return { classGrade, classSectionLetter, students, attendance, schedule, seating };
+    return { classGrade, classSectionLetter, homeRoomTeacher, students, attendance, schedule, seating };
   } catch {
     return defaultState();
   }

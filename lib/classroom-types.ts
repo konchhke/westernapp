@@ -7,6 +7,8 @@ export type Student = {
   id: string;
   name: string;
   gender: StudentGender;
+  /** e.g. "Class Monitor", "Student" */
+  role: string;
 };
 
 export type ScheduleRow = {
@@ -29,6 +31,8 @@ export type ClassroomState = {
   classGrade: string;
   /** Section letter appended to class grade for display, e.g. "D" → "Class 5D" */
   classSectionLetter: string;
+  /** Homeroom / home room teacher name */
+  homeRoomTeacher: string;
   students: Student[];
   attendance: Record<string, Record<string, AttendanceStatus>>;
   schedule: ScheduleRow[];

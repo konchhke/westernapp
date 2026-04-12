@@ -33,6 +33,7 @@ export default function ClassroomApp() {
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [newName, setNewName] = useState("");
   const [newGender, setNewGender] = useState<StudentGender>("unspecified");
+  const [newRole, setNewRole] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -95,10 +96,11 @@ export default function ClassroomApp() {
       const base = prev ?? createInitialClassroomState();
       return {
         ...base,
-        students: [...base.students, { id: uid(), name, gender: newGender }],
+        students: [...base.students, { id: uid(), name, gender: newGender, role: newRole.trim() }],
       };
     });
     setNewName("");
+    setNewRole("");
     showToast("Student added");
   };
 
@@ -111,6 +113,16 @@ export default function ClassroomApp() {
       };
     });
     showToast(`Gender: ${STUDENT_GENDER_LABELS[gender]}`);
+  };
+
+  const updateStudentRole = (studentId: string, role: string) => {
+    setState((prev) => {
+      if (prev === null) return prev;
+      return {
+        ...prev,
+        students: prev.students.map((s) => (s.id === studentId ? { ...s, role } : s)),
+      };
+    });
   };
 
   const removeStudent = (student: Student) => {
@@ -225,10 +237,13 @@ export default function ClassroomApp() {
     return Object.entries(state.seating.assignments).some(([k, v]) => v === studentId && k !== exceptKey);
   };
 
-  const seatOptionLabel = (s: Student) =>
-    s.gender === "unspecified"
-      ? s.name
-      : `${s.name} (${STUDENT_GENDER_LABELS[s.gender]})`;
+  const seatOptionLabel = (s: Student) => {
+    const bits: string[] = [];
+    if (s.gender !== "unspecified") bits.push(STUDENT_GENDER_LABELS[s.gender]);
+    const r = s.role.trim();
+    if (r) bits.push(`Role: ${r}`);
+    return bits.length ? `${s.name} (${bits.join(" · ")})` : s.name;
+  };
 
   if (state === null) {
     return (
@@ -269,6 +284,13 @@ export default function ClassroomApp() {
               {classDisplayLabel ? (
                 <>
                   <span className="font-medium text-slate-300">{classDisplayLabel}</span>
+                  <span className="text-slate-500"> · </span>
+                </>
+              ) : null}
+              {state.homeRoomTeacher.trim() ? (
+                <>
+                  <span className="text-slate-500">Homeroom: </span>
+                  <span className="font-medium text-slate-300">{state.homeRoomTeacher.trim()}</span>
                   <span className="text-slate-500"> · </span>
                 </>
               ) : null}
@@ -339,6 +361,24 @@ export default function ClassroomApp() {
                             <span className="rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-xs text-slate-200">
                               {STUDENT_GENDER_LABELS[s.gender]}
                             </span>
+                          </div>
+                          {s.role.trim() ? (
+                            <p className="text-sm text-slate-300">
+                              <span className="text-slate-500">Role:</span> {s.role.trim()}
+                            </p>
+                          ) : null}
+                          <div className="flex flex-col gap-1">
+                            <label className="text-xs font-medium text-slate-300" htmlFor={`role-${s.id}`}>
+                              Role (e.g. Class Monitor)
+                            </label>
+                            <input
+                              id={`role-${s.id}`}
+                              type="text"
+                              value={s.role}
+                              onChange={(e) => updateStudentRole(s.id, e.target.value)}
+                              placeholder="e.g. Class Monitor"
+                              className="w-full max-w-md rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600"
+                            />
                           </div>
                           <div className="flex flex-col gap-1">
                             <span className="text-xs font-medium text-slate-300">Gender</span>
@@ -426,6 +466,22 @@ export default function ClassroomApp() {
                   Shown as: <span className="font-medium text-slate-300">{classDisplayLabel}</span>
                 </p>
               ) : null}
+              <label className="mt-5 flex max-w-md flex-col gap-1 text-xs text-slate-400">
+                Homeroom teacher
+                <input
+                  type="text"
+                  value={state.homeRoomTeacher}
+                  onChange={(e) =>
+                    setState((prev) => {
+                      if (prev === null) return prev;
+                      return { ...prev, homeRoomTeacher: e.target.value };
+                    })
+                  }
+                  placeholder="e.g. Ms. Chen"
+                  autoComplete="name"
+                  className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+              </label>
             </section>
 
             <section className="rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl">
@@ -455,6 +511,16 @@ export default function ClassroomApp() {
                       </option>
                     ))}
                   </select>
+                </label>
+                <label className="min-w-[10rem] flex-1 flex flex-col gap-1 text-xs text-slate-400 sm:max-w-xs">
+                  Role (optional)
+                  <input
+                    type="text"
+                    value={newRole}
+                    onChange={(e) => setNewRole(e.target.value)}
+                    placeholder="e.g. Class Monitor"
+                    className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white"
+                  />
                 </label>
                 <button
                   type="button"
