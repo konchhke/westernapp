@@ -1,0 +1,45 @@
+/**
+ * Western App — design tokens
+ * Primary palette, typography (Manrope), radius, flat tonal elevations.
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
+
+:root {
+  /* Color — brand */
+  --color-brand-primary: #007bff;
+  --color-brand-deep: #0058ba;
+
+  /* Color — surfaces */
+  --color-background: #f5f7f9;
+  --color-surface: #ffffff;
+
+  /* Color — text */
+  --color-text-primary: #2c2f31;
+  --color-text-secondary: #4e5257;
+
+  /* Typography */
+  --font-family-primary: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Radius — Round Eight (8px) */
+  --radius-round-eight: 8px;
+  --radius-button: var(--radius-round-eight);
+  --radius-card: var(--radius-round-eight);
+  --radius-input: var(--radius-round-eight);
+
+  /* Shadows — flat, tonal elevations (low blur, neutral tone) */
+  --shadow-elevation-1: 0 1px 0 rgba(44, 47, 49, 0.06);
+  --shadow-elevation-2: 0 1px 2px rgba(44, 47, 49, 0.08);
+  --shadow-elevation-3: 0 2px 4px rgba(44, 47, 49, 0.1);
+}
+
+/* Optional base application of tokens (import after tokens.css or extend in your app root) */
+.westernapp-theme {
+  font-family: var(--font-family-primary);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+}
