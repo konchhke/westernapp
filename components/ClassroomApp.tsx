@@ -13,6 +13,10 @@ import {
   type AppRole,
 } from "@/lib/auth-roles";
 import { formatClassLabel } from "@/lib/classroom-display";
+import {
+  buildAttendanceRankings,
+  defaultRankingsDateRange,
+} from "@/lib/classroom-rankings";
 import { createInitialClassroomState, loadClassroomState, saveClassroomState } from "@/lib/classroom-storage";
 
 function uid() {
@@ -42,7 +46,8 @@ export default function ClassroomApp() {
 
   /** null until client has read localStorage — avoids SSR/client mismatch on controlled fields */
   const [state, setState] = useState<ClassroomState | null>(null);
-  const [tab, setTab] = useState<"attendance" | "schedule" | "seating">("attendance");
+  const [tab, setTab] = useState<"attendance" | "schedule" | "seating" | "rankings">("attendance");
+  const [rankingsRange, setRankingsRange] = useState(() => defaultRankingsDateRange());
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [newName, setNewName] = useState("");
   const [newGender, setNewGender] = useState<StudentGender>("unspecified");
@@ -69,6 +74,11 @@ export default function ClassroomApp() {
     if (!state.attendance[attendanceDate]) return {} as Record<string, AttendanceStatus>;
     return state.attendance[attendanceDate];
   }, [state, attendanceDate]);
+
+  const attendanceRankings = useMemo(() => {
+    if (state === null) return [];
+    return buildAttendanceRankings(state, rankingsRange.from, rankingsRange.to);
+  }, [state, rankingsRange.from, rankingsRange.to]);
 
   const classDisplayLabel = useMemo(() => {
     if (state === null) return "";
@@ -350,6 +360,7 @@ export default function ClassroomApp() {
               {tabBtn("attendance", "Attendance")}
               {tabBtn("schedule", "Schedule")}
               {tabBtn("seating", "Seating")}
+              {tabBtn("rankings", "Rankings")}
             </nav>
             <button
               type="button"
@@ -731,6 +742,96 @@ export default function ClassroomApp() {
                 </tbody>
               </table>
             </div>
+          </section>
+        )}
+
+        {tab === "rankings" && (
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-md">
+            <h2 className="text-base font-semibold text-slate-900">Attendance rankings</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Students are ranked by a simple score over the dates you pick: each{" "}
+              <span className="font-medium text-slate-800">present</span> day counts as 2 points, each{" "}
+              <span className="font-medium text-slate-800">late</span> day as 1. Only days with an explicit mark
+              for that student in this range are included.
+            </p>
+            <div className="mt-4 flex flex-wrap items-end gap-4">
+              <label className="flex flex-col gap-1 text-xs text-slate-600">
+                From
+                <input
+                  type="date"
+                  value={rankingsRange.from}
+                  onChange={(e) =>
+                    setRankingsRange((prev) => ({ ...prev, from: e.target.value }))
+                  }
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-slate-600">
+                To
+                <input
+                  type="date"
+                  value={rankingsRange.to}
+                  onChange={(e) =>
+                    setRankingsRange((prev) => ({ ...prev, to: e.target.value }))
+                  }
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setRankingsRange(defaultRankingsDateRange())}
+                className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-200"
+              >
+                Last 30 days
+              </button>
+            </div>
+            {state.students.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-600">Add students to the roster to see rankings.</p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[520px] border-collapse text-sm">
+                  <thead>
+                    <tr className="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      <th className="pb-2 pr-3">Rank</th>
+                      <th className="pb-2 pr-3">Student</th>
+                      <th className="pb-2 pr-3 text-right">Score</th>
+                      <th className="pb-2 pr-3 text-right">Present</th>
+                      <th className="pb-2 pr-3 text-right">Late</th>
+                      <th className="pb-2 pr-3 text-right">Absent</th>
+                      <th className="pb-2 text-right">Days marked</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {attendanceRankings.map((row) => (
+                      <tr key={row.student.id} className="border-t border-slate-200">
+                        <td className="py-2 pr-3 align-middle font-semibold text-slate-900">{row.rank}</td>
+                        <td className="py-2 pr-3 align-middle">
+                          <span className="font-medium text-slate-900">{row.student.name}</span>
+                          {row.student.role.trim() ? (
+                            <span className="text-slate-500"> · {row.student.role.trim()}</span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 pr-3 align-middle text-right tabular-nums text-slate-800">
+                          {row.score}
+                        </td>
+                        <td className="py-2 pr-3 align-middle text-right tabular-nums text-emerald-800">
+                          {row.present}
+                        </td>
+                        <td className="py-2 pr-3 align-middle text-right tabular-nums text-amber-800">
+                          {row.late}
+                        </td>
+                        <td className="py-2 pr-3 align-middle text-right tabular-nums text-red-800">
+                          {row.absent}
+                        </td>
+                        <td className="py-2 align-middle text-right tabular-nums text-slate-600">
+                          {row.daysMarked}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         )}
 
